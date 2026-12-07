@@ -49,6 +49,10 @@ function setupDOM() {
       this.offsetWidth = 100;
       this.value = '';
     }
+    closest(sel) {
+      if (sel === '[data-velo-close]' && this.attrs.has('data-velo-close')) return this;
+      return this.parentNode && this.parentNode.closest ? this.parentNode.closest(sel) : null;
+    }
     set className(val) {
       this.classList._syncFromString(val);
     }
@@ -282,6 +286,51 @@ test('onBeforeClose returning false prevents closing', () => {
 
   blocked = false;
   globalThis.document.dispatchKeydown('Escape');
+  assert.equal(modal.isOpen, false);
+  modal.destroy();
+});
+
+test('toggleMaximize, update(), and declarative data-velo-close work', () => {
+  setupDOM();
+  const closeBtn = globalThis.document.createElement('button');
+  closeBtn.setAttribute('data-velo-close', '');
+
+  const modal = new VeloModalESM({
+    title: 'Initial',
+    content: closeBtn,
+    maximizable: true
+  });
+
+  modal.open();
+  assert.equal(modal.isMaximized, false);
+  modal.toggleMaximize();
+  assert.equal(modal.isMaximized, true);
+  assert.equal(modal.el.classList.contains('velo-modal--maximized'), true);
+
+  modal.update({ title: 'Updated Title', theme: 'dark' });
+  assert.equal(modal.titleEl.textContent, 'Updated Title');
+  assert.equal(modal.el.classList.contains('velo-modal--theme-dark'), true);
+
+  // Clicking [data-velo-close] inside content closes the modal
+  modal.el.dispatchEvent({ type: 'click', target: closeBtn });
+  assert.equal(modal.isOpen, false);
+  modal.destroy();
+});
+
+test('autoClose timer closes modal automatically and cleans up on destroy', async () => {
+  setupDOM();
+  const modal = new VeloModalESM({
+    title: 'Timed',
+    content: 'Closes soon',
+    autoClose: 40,
+    showProgress: true
+  });
+
+  modal.open();
+  assert.equal(modal.isOpen, true);
+  assert.equal(modal.progressEl.style.display, 'block');
+
+  await new Promise((r) => setTimeout(r, 80));
   assert.equal(modal.isOpen, false);
   modal.destroy();
 });

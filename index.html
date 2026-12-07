@@ -22,6 +22,14 @@
         <a href="#install" data-i18n="nav.install">Install</a>
       </nav>
       <div class="header-actions">
+        <a href="https://github.com/hakan7k/modal" target="_blank" rel="noopener noreferrer" class="gh-link" aria-label="GitHub Repository">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button type="button" id="btn-site-theme" class="theme-toggle" aria-label="Toggle site theme" title="Toggle Dark/Light">
+          <span class="theme-icon-sun">☀️</span>
+          <span class="theme-icon-moon">🌙</span>
+        </button>
         <div class="lang-switch" role="group" aria-label="Language selector">
           <button type="button" class="lang-btn is-active" data-lang="en">EN</button>
           <button type="button" class="lang-btn" data-lang="tr">TR</button>
@@ -99,9 +107,41 @@
               <button type="button" class="btn btn-secondary" data-demo="sheet" data-i18n="demos.sheetBtn">Bottom Sheet</button>
             </div>
           </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.dragTitle">Draggable &amp; Maximizable</h3>
+            <p data-i18n="demos.dragDesc">Grab the header to move the dialog freely or toggle fullscreen mode.</p>
+            <button type="button" class="btn btn-secondary" data-demo="draggable" data-i18n="demos.tryBtn">Try Demo</button>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.timerTitle">Auto-Close Timer</h3>
+            <p data-i18n="demos.timerDesc">Closes automatically after 4 seconds with a progress bar that pauses on hover.</p>
+            <button type="button" class="btn btn-secondary" data-demo="timer" data-i18n="demos.tryBtn">Try Demo</button>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.declTitle">Zero-JS HTML Attributes</h3>
+            <p data-i18n="demos.declDesc">Open a <code>&lt;template&gt;</code> using <code>data-velo-open</code> and close with <code>data-velo-close</code>.</p>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-velo-open="#tpl-declarative"
+              data-velo-title="Declarative Template Modal"
+              data-velo-draggable="true"
+              data-i18n="demos.tryBtn"
+            >Try Demo</button>
+          </article>
         </div>
       </div>
     </section>
+
+    <template id="tpl-declarative">
+      <p data-i18n="demos.declBody">This modal was opened purely with HTML <code>data-velo-open="#tpl-declarative"</code> — no custom JS handler required!</p>
+      <div style="margin-top: 1rem; display: flex; justify-content: flex-end;">
+        <button type="button" class="velo-btn velo-btn--primary" data-velo-close data-i18n="demos.declCloseBtn">Close via data-velo-close</button>
+      </div>
+    </template>
 
     <section id="playground" class="section section-alt">
       <div class="container">
@@ -166,6 +206,9 @@
               <label class="toggle"><input type="checkbox" name="backdropBlur" checked /> <span data-i18n="pg.blur">Backdrop Blur</span></label>
               <label class="toggle"><input type="checkbox" name="trapFocus" checked /> <span data-i18n="pg.trapFocus">Trap Focus</span></label>
               <label class="toggle"><input type="checkbox" name="lockScroll" checked /> <span data-i18n="pg.lockScroll">Lock Scroll</span></label>
+              <label class="toggle"><input type="checkbox" name="draggable" /> <span data-i18n="pg.draggable">Draggable Header</span></label>
+              <label class="toggle"><input type="checkbox" name="maximizable" /> <span data-i18n="pg.maximizable">Maximizable</span></label>
+              <label class="toggle"><input type="checkbox" name="autoClose" /> <span data-i18n="pg.autoClose">Auto-Close (4s)</span></label>
             </div>
 
             <div class="pg-actions">
@@ -268,6 +311,21 @@
                 <td><code>onBeforeClose</code></td>
                 <td><code>null</code></td>
                 <td data-i18n="api.optBeforeClose">Callback(modal, reason); return false to cancel closing.</td>
+              </tr>
+              <tr>
+                <td><code>draggable</code></td>
+                <td><code>false</code></td>
+                <td data-i18n="api.optDraggable">Allows dragging the modal by its header.</td>
+              </tr>
+              <tr>
+                <td><code>maximizable</code></td>
+                <td><code>false</code></td>
+                <td data-i18n="api.optMaximizable">Adds a fullscreen toggle button to the header.</td>
+              </tr>
+              <tr>
+                <td><code>autoClose</code></td>
+                <td><code>0</code></td>
+                <td data-i18n="api.optAutoClose">Auto-close delay in ms (0 = disabled); pauses on hover.</td>
               </tr>
             </tbody>
           </table>

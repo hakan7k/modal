@@ -36,6 +36,11 @@ const DEFAULTS = {
   closeOnBackdrop: true,
   showCloseButton: true,
   closeButtonAriaLabel: 'Close modal',
+  maximizable: false,
+  maximizeButtonAriaLabel: 'Toggle fullscreen',
+  draggable: false,
+  autoClose: 0, // ms (0 = disabled)
+  showProgress: true,
   trapFocus: true,
   restoreFocus: true,
   lockScroll: true,
@@ -123,16 +128,27 @@ class VeloModal {
     this.uid = ++instanceCounter;
     this.id = this.options.id || ('velo-modal-' + this.uid);
     this.isOpen = false;
+    this.isMaximized = false;
     this.isDestroyed = false;
     this._previousActiveElement = null;
     this._pointerDownOnBackdrop = false;
     this._closeTimer = null;
     this._templateRestore = null;
 
+    // Auto-close timer state
+    this._autoCloseTimer = null;
+    this._autoCloseRemaining = 0;
+    this._autoCloseStartedAt = 0;
+
+    // Drag state
+    this._dragState = null;
+
     this.el = null;
     this.dialogEl = null;
+    this.progressEl = null;
     this.headerEl = null;
     this.titleEl = null;
+    this.maxBtnEl = null;
     this.closeBtnEl = null;
     this.bodyEl = null;
     this.footerEl = null;
@@ -140,6 +156,12 @@ class VeloModal {
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onClick = this._onClick.bind(this);
     this._onCloseBtnClick = this._onCloseBtnClick.bind(this);
+    this._onMaxBtnClick = this._onMaxBtnClick.bind(this);
+    this._onHeaderPointerDown = this._onHeaderPointerDown.bind(this);
+    this._onDocumentPointerMove = this._onDocumentPointerMove.bind(this);
+    this._onDocumentPointerUp = this._onDocumentPointerUp.bind(this);
+    this._pauseAutoClose = this._pauseAutoClose.bind(this);
+    this._resumeAutoClose = this._resumeAutoClose.bind(this);
   }
 
   _buildDOM() {
@@ -150,18 +172,16 @@ class VeloModal {
     root.className = 'velo-modal';
     root.setAttribute('aria-hidden', 'true');
 
-    this._applyContainerClasses(root);
-
     const dialog = document.createElement('div');
     dialog.className = 'velo-modal__dialog';
     dialog.setAttribute('role', this.options.role || 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('tabindex', '-1');
 
-    const knownSizes = ['sm', 'md', 'lg', 'xl', 'full'];
-    if (this.options.size && knownSizes.indexOf(this.options.size) === -1) {
-      dialog.style.maxWidth = this.options.size;
-    }
+    // Progress bar (for autoClose)
+    const progress = document.createElement('div');
+    progress.className = 'velo-modal__progress';
+    progress.style.display = 'none';
 
     // Header
     const header = document.createElement('div');
@@ -171,15 +191,27 @@ class VeloModal {
     title.className = 'velo-modal__title';
     title.id = this.id + '-title';
 
+    const headerActions = document.createElement('div');
+    headerActions.className = 'velo-modal__header-actions';
+
+    const maxBtn = document.createElement('button');
+    maxBtn.type = 'button';
+    maxBtn.className = 'velo-modal__icon-btn velo-modal__maximize';
+    maxBtn.setAttribute('aria-label', this.options.maximizeButtonAriaLabel);
+    maxBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+    maxBtn.addEventListener('click', this._onMaxBtnClick);
+
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
-    closeBtn.className = 'velo-modal__close';
+    closeBtn.className = 'velo-modal__icon-btn velo-modal__close';
     closeBtn.setAttribute('aria-label', this.options.closeButtonAriaLabel);
     closeBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
     closeBtn.addEventListener('click', this._onCloseBtnClick);
 
+    headerActions.appendChild(maxBtn);
+    headerActions.appendChild(closeBtn);
     header.appendChild(title);
-    header.appendChild(closeBtn);
+    header.appendChild(headerActions);
 
     // Body
     const body = document.createElement('div');
@@ -190,6 +222,7 @@ class VeloModal {
     const footer = document.createElement('div');
     footer.className = 'velo-modal__footer';
 
+    dialog.appendChild(progress);
     dialog.appendChild(header);
     dialog.appendChild(body);
     dialog.appendChild(footer);
@@ -197,15 +230,24 @@ class VeloModal {
 
     root.addEventListener('pointerdown', this._onPointerDown);
     root.addEventListener('click', this._onClick);
+    header.addEventListener('pointerdown', this._onHeaderPointerDown);
+    dialog.addEventListener('mouseenter', this._pauseAutoClose);
+    dialog.addEventListener('mouseleave', this._resumeAutoClose);
+    dialog.addEventListener('focusin', this._pauseAutoClose);
+    dialog.addEventListener('focusout', this._resumeAutoClose);
 
     this.el = root;
     this.dialogEl = dialog;
+    this.progressEl = progress;
     this.headerEl = header;
     this.titleEl = title;
+    this.maxBtnEl = maxBtn;
     this.closeBtnEl = closeBtn;
     this.bodyEl = body;
     this.footerEl = footer;
 
+    this._applyContainerClasses(root);
+    this._applyDialogSize();
     this.setTitle(this.options.title);
     this.setContent(this.options.content);
     this.setFooter(this.options.footer);
@@ -223,22 +265,33 @@ class VeloModal {
     classes.push('velo-modal--anim-' + (this.options.animation || 'zoom'));
     classes.push('velo-modal--theme-' + (this.options.theme || 'light'));
 
-    if (this.options.backdropBlur) {
-      classes.push('velo-modal--blur');
-    }
-    if (this.options.className) {
-      classes.push(this.options.className);
-    }
+    if (this.options.backdropBlur) classes.push('velo-modal--blur');
+    if (this.options.draggable) classes.push('velo-modal--draggable');
+    if (this.isMaximized) classes.push('velo-modal--maximized');
+    if (this.isOpen) classes.push('is-open');
+    if (this.options.className) classes.push(this.options.className);
     root.className = classes.join(' ');
+  }
+
+  _applyDialogSize() {
+    if (!this.dialogEl) return;
+    const knownSizes = ['sm', 'md', 'lg', 'xl', 'full'];
+    if (this.options.size && knownSizes.indexOf(this.options.size) === -1) {
+      this.dialogEl.style.maxWidth = this.options.size;
+    } else {
+      this.dialogEl.style.maxWidth = '';
+    }
   }
 
   _syncHeaderVisibility() {
     if (!this.headerEl) return;
     const hasTitle = Boolean(this.options.title);
     const showClose = Boolean(this.options.showCloseButton);
+    const showMax = Boolean(this.options.maximizable);
     this.titleEl.style.display = hasTitle ? '' : 'none';
+    this.maxBtnEl.style.display = showMax ? '' : 'none';
     this.closeBtnEl.style.display = showClose ? '' : 'none';
-    this.headerEl.style.display = (hasTitle || showClose) ? '' : 'none';
+    this.headerEl.style.display = (hasTitle || showClose || showMax) ? '' : 'none';
   }
 
   _syncAriaLabels() {
@@ -252,12 +305,21 @@ class VeloModal {
   }
 
   _onPointerDown(e) {
-    // Track if pointer down started directly on the backdrop (not inside dialog)
     this._pointerDownOnBackdrop = (e.target === this.el);
   }
 
   _onClick(e) {
-    if (!this.isOpen || !this.options.closeOnBackdrop) return;
+    if (!this.isOpen) return;
+
+    // Declarative [data-velo-close] inside modal
+    const closeTrigger = e.target && e.target.closest ? e.target.closest('[data-velo-close]') : null;
+    if (closeTrigger && this.dialogEl && this.dialogEl.contains(closeTrigger)) {
+      e.preventDefault();
+      this.close('attribute');
+      return;
+    }
+
+    if (!this.options.closeOnBackdrop) return;
     if (e.target === this.el && this._pointerDownOnBackdrop) {
       this.close('backdrop');
     }
@@ -266,6 +328,128 @@ class VeloModal {
 
   _onCloseBtnClick() {
     this.close('button');
+  }
+
+  _onMaxBtnClick() {
+    this.toggleMaximize();
+  }
+
+  toggleMaximize() {
+    if (!this.el || !this.dialogEl) return this;
+    this.isMaximized = !this.isMaximized;
+    if (this.isMaximized) {
+      this.dialogEl.style.transform = '';
+    }
+    this._applyContainerClasses(this.el);
+    this._dispatchEvent('maximize', { maximized: this.isMaximized });
+    return this;
+  }
+
+  _onHeaderPointerDown(e) {
+    if (!this.options.draggable || this.isMaximized || e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, input, select')) return;
+
+    const style = window.getComputedStyle ? window.getComputedStyle(this.dialogEl) : null;
+    let startX = 0;
+    let startY = 0;
+    if (style && style.transform && style.transform !== 'none') {
+      const match = style.transform.match(/matrix\(([^)]+)\)/);
+      if (match) {
+        const parts = match[1].split(',').map(Number);
+        startX = parts[4] || 0;
+        startY = parts[5] || 0;
+      }
+    }
+
+    this._dragState = {
+      pointerX: e.clientX,
+      pointerY: e.clientY,
+      offsetX: startX,
+      offsetY: startY
+    };
+    this.el.classList.add('velo-modal--dragging');
+    document.addEventListener('pointermove', this._onDocumentPointerMove);
+    document.addEventListener('pointerup', this._onDocumentPointerUp);
+  }
+
+  _onDocumentPointerMove(e) {
+    if (!this._dragState || !this.dialogEl) return;
+    const dx = e.clientX - this._dragState.pointerX;
+    const dy = e.clientY - this._dragState.pointerY;
+    const nx = this._dragState.offsetX + dx;
+    const ny = this._dragState.offsetY + dy;
+    this.dialogEl.style.transform = 'translate3d(' + nx + 'px, ' + ny + 'px, 0)';
+  }
+
+  _onDocumentPointerUp() {
+    if (!this._dragState) return;
+    this._dragState = null;
+    if (this.el) this.el.classList.remove('velo-modal--dragging');
+    document.removeEventListener('pointermove', this._onDocumentPointerMove);
+    document.removeEventListener('pointerup', this._onDocumentPointerUp);
+  }
+
+  _startAutoClose() {
+    this._clearAutoClose();
+    const ms = Number(this.options.autoClose) || 0;
+    if (ms <= 0 || !this.isOpen) return;
+
+    this._autoCloseRemaining = ms;
+    this._autoCloseStartedAt = Date.now();
+
+    if (this.progressEl && this.options.showProgress) {
+      this.progressEl.style.display = 'block';
+      this.progressEl.style.transition = 'none';
+      this.progressEl.style.transform = 'scaleX(1)';
+      void this.progressEl.offsetWidth;
+      this.progressEl.style.transition = 'transform ' + ms + 'ms linear';
+      this.progressEl.style.transform = 'scaleX(0)';
+    }
+
+    this._autoCloseTimer = setTimeout(() => {
+      this.close('timeout');
+    }, ms);
+  }
+
+  _pauseAutoClose() {
+    if (!this._autoCloseTimer) return;
+    clearTimeout(this._autoCloseTimer);
+    this._autoCloseTimer = null;
+    const elapsed = Date.now() - this._autoCloseStartedAt;
+    this._autoCloseRemaining = Math.max(0, this._autoCloseRemaining - elapsed);
+
+    if (this.progressEl && this.options.showProgress && this.options.autoClose > 0) {
+      const ratio = this._autoCloseRemaining / this.options.autoClose;
+      this.progressEl.style.transition = 'none';
+      this.progressEl.style.transform = 'scaleX(' + ratio + ')';
+    }
+  }
+
+  _resumeAutoClose() {
+    if (this._autoCloseTimer || this._autoCloseRemaining <= 0 || !this.isOpen) return;
+    this._autoCloseStartedAt = Date.now();
+
+    if (this.progressEl && this.options.showProgress) {
+      void this.progressEl.offsetWidth;
+      this.progressEl.style.transition = 'transform ' + this._autoCloseRemaining + 'ms linear';
+      this.progressEl.style.transform = 'scaleX(0)';
+    }
+
+    this._autoCloseTimer = setTimeout(() => {
+      this.close('timeout');
+    }, this._autoCloseRemaining);
+  }
+
+  _clearAutoClose() {
+    if (this._autoCloseTimer) {
+      clearTimeout(this._autoCloseTimer);
+      this._autoCloseTimer = null;
+    }
+    this._autoCloseRemaining = 0;
+    if (this.progressEl) {
+      this.progressEl.style.display = 'none';
+      this.progressEl.style.transition = 'none';
+    }
   }
 
   _handleFocusTrap(e) {
@@ -305,6 +489,21 @@ class VeloModal {
       bubbles: true,
       detail: Object.assign({ modal: this }, detail || {})
     }));
+  }
+
+  update(partialOptions) {
+    if (!partialOptions || typeof partialOptions !== 'object') return this;
+    Object.assign(this.options, partialOptions);
+    if (!this.el) return this;
+
+    if ('title' in partialOptions) this.setTitle(this.options.title);
+    if ('content' in partialOptions) this.setContent(this.options.content);
+    if ('footer' in partialOptions) this.setFooter(this.options.footer);
+    this._applyContainerClasses(this.el);
+    this._applyDialogSize();
+    this._syncHeaderVisibility();
+    this._syncAriaLabels();
+    return this;
   }
 
   setTitle(title) {
@@ -429,6 +628,12 @@ class VeloModal {
 
     this._buildDOM();
 
+    if (this.dialogEl) {
+      this.dialogEl.style.transform = '';
+    }
+    this.isMaximized = false;
+    this._applyContainerClasses(this.el);
+
     if (!this.el.parentNode) {
       document.body.appendChild(this.el);
     }
@@ -447,15 +652,13 @@ class VeloModal {
     this.isOpen = true;
     this.el.setAttribute('aria-hidden', 'false');
 
-    // Force reflow for CSS transition
     void this.el.offsetWidth;
     this.el.classList.add('is-open');
 
-    // Move focus into dialog
     if (this.options.trapFocus) {
       const focusables = this.dialogEl.querySelectorAll(FOCUSABLE_SELECTOR);
       const firstFocusable = Array.prototype.find.call(focusables, function (el) {
-        return el.offsetParent !== null && !el.classList.contains('velo-modal__close');
+        return el.offsetParent !== null && !el.classList.contains('velo-modal__icon-btn');
       });
       const target = firstFocusable || this.closeBtnEl || this.dialogEl;
       if (target && typeof target.focus === 'function') {
@@ -465,6 +668,10 @@ class VeloModal {
           target.focus();
         }
       }
+    }
+
+    if (this.options.autoClose > 0) {
+      this._startAutoClose();
     }
 
     this._dispatchEvent('open');
@@ -483,6 +690,9 @@ class VeloModal {
       const shouldClose = this.options.onBeforeClose(this, closeReason);
       if (shouldClose === false) return this;
     }
+
+    this._clearAutoClose();
+    this._onDocumentPointerUp();
 
     this.isOpen = false;
     this.el.classList.remove('is-open');
@@ -534,13 +744,27 @@ class VeloModal {
       clearTimeout(this._closeTimer);
       this._closeTimer = null;
     }
+    this._clearAutoClose();
+    this._onDocumentPointerUp();
     this._restoreTemplateIfAny();
 
     if (this.el) {
       this.el.removeEventListener('pointerdown', this._onPointerDown);
       this.el.removeEventListener('click', this._onClick);
+      if (this.headerEl) {
+        this.headerEl.removeEventListener('pointerdown', this._onHeaderPointerDown);
+      }
+      if (this.dialogEl) {
+        this.dialogEl.removeEventListener('mouseenter', this._pauseAutoClose);
+        this.dialogEl.removeEventListener('mouseleave', this._resumeAutoClose);
+        this.dialogEl.removeEventListener('focusin', this._pauseAutoClose);
+        this.dialogEl.removeEventListener('focusout', this._resumeAutoClose);
+      }
       if (this.closeBtnEl) {
         this.closeBtnEl.removeEventListener('click', this._onCloseBtnClick);
+      }
+      if (this.maxBtnEl) {
+        this.maxBtnEl.removeEventListener('click', this._onMaxBtnClick);
       }
       if (this.el.parentNode) {
         this.el.parentNode.removeChild(this.el);
@@ -549,15 +773,16 @@ class VeloModal {
 
     this.el = null;
     this.dialogEl = null;
+    this.progressEl = null;
     this.headerEl = null;
     this.titleEl = null;
+    this.maxBtnEl = null;
     this.closeBtnEl = null;
     this.bodyEl = null;
     this.footerEl = null;
     this.isDestroyed = true;
   }
 
-  // Static helpers
   static open(options) {
     const merged = Object.assign({ destroyOnClose: true }, typeof options === 'string' ? { content: options } : options);
     const modal = new VeloModal(merged);
@@ -774,6 +999,8 @@ class VeloModal {
           theme: trigger.getAttribute('data-velo-theme') || 'light',
           closeOnEscape: trigger.getAttribute('data-velo-esc') !== 'false',
           closeOnBackdrop: trigger.getAttribute('data-velo-backdrop') !== 'false',
+          draggable: trigger.getAttribute('data-velo-draggable') === 'true',
+          maximizable: trigger.getAttribute('data-velo-maximizable') === 'true',
           destroyOnClose: true
         };
         const instance = new VeloModal(opts);

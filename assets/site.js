@@ -34,6 +34,14 @@
       'demos.promptBtn': 'Prompt',
       'demos.drawerBtn': 'Right Drawer',
       'demos.sheetBtn': 'Bottom Sheet',
+      'demos.dragTitle': 'Draggable & Maximizable',
+      'demos.dragDesc': 'Grab the header to move the dialog freely or toggle fullscreen mode.',
+      'demos.timerTitle': 'Auto-Close Timer',
+      'demos.timerDesc': 'Closes automatically after 4 seconds with a progress bar that pauses on hover.',
+      'demos.declTitle': 'Zero-JS HTML Attributes',
+      'demos.declDesc': 'Open a <template> using data-velo-open and close with data-velo-close.',
+      'demos.declBody': 'This modal was opened purely with HTML data-velo-open="#tpl-declarative" — no custom JS handler required!',
+      'demos.declCloseBtn': 'Close via data-velo-close',
       'pg.title': 'Live Configurator Playground',
       'pg.subtitle': 'Customize options in real time, preview the generated code, and launch the modal.',
       'pg.size': 'Size',
@@ -46,6 +54,9 @@
       'pg.blur': 'Backdrop Blur',
       'pg.trapFocus': 'Trap Focus',
       'pg.lockScroll': 'Lock Scroll',
+      'pg.draggable': 'Draggable Header',
+      'pg.maximizable': 'Maximizable',
+      'pg.autoClose': 'Auto-Close (4s)',
       'pg.launch': 'Launch Custom Modal',
       'pg.copy': 'Copy',
       'pg.copied': 'Copied!',
@@ -65,6 +76,9 @@
       'api.optTrap': 'Keeps Tab navigation inside the modal and restores focus on close.',
       'api.optLock': 'Locks body scroll with scrollbar-width compensation.',
       'api.optBeforeClose': 'Callback(modal, reason); return false to cancel closing.',
+      'api.optDraggable': 'Allows dragging the modal by its header.',
+      'api.optMaximizable': 'Adds a fullscreen toggle button to the header.',
+      'api.optAutoClose': 'Auto-close delay in ms (0 = disabled); pauses on hover.',
       'footer.license': 'MIT License'
     },
     tr: {
@@ -99,6 +113,14 @@
       'demos.promptBtn': 'Girdi',
       'demos.drawerBtn': 'Sağ Çekmece',
       'demos.sheetBtn': 'Alt Panel',
+      'demos.dragTitle': 'Sürüklenebilir & Tam Ekran',
+      'demos.dragDesc': 'Başlıktan tutup pencereyi serbestçe sürükleyin veya tam ekrana geçin.',
+      'demos.timerTitle': 'Otomatik Kapanma Zamanlayıcı',
+      'demos.timerDesc': 'Üzerine gelince duraklayan ilerleme çubuğuyla 4 saniye sonra otomatik kapanır.',
+      'demos.declTitle': 'JS Yazmadan HTML Nitelikleri',
+      'demos.declDesc': 'data-velo-open ile <template> açın ve data-velo-close ile kapatın.',
+      'demos.declBody': 'Bu modal yalnızca HTML data-velo-open="#tpl-declarative" niteliğiyle açıldı — ek JS gerekmedi!',
+      'demos.declCloseBtn': 'data-velo-close ile Kapat',
       'pg.title': 'Canlı Yapılandırıcı',
       'pg.subtitle': 'Seçenekleri gerçek zamanlı değiştirin, üretilen kodu görün ve modalı başlatın.',
       'pg.size': 'Boyut',
@@ -111,6 +133,9 @@
       'pg.blur': 'Arka Plan Bulanıklığı',
       'pg.trapFocus': 'Odağı Hapset',
       'pg.lockScroll': 'Sayfa Kaydırmayı Kilitle',
+      'pg.draggable': 'Sürüklenebilir Başlık',
+      'pg.maximizable': 'Tam Ekran Düğmesi',
+      'pg.autoClose': 'Otomatik Kapat (4sn)',
       'pg.launch': 'Özel Modalı Aç',
       'pg.copy': 'Kopyala',
       'pg.copied': 'Kopyalandı!',
@@ -130,6 +155,9 @@
       'api.optTrap': 'Tab tuşuyla gezinmeyi modal içinde tutar ve kapanınca odağı geri yükler.',
       'api.optLock': 'Kaydırma çubuğu genişliğini telafi ederek arka plan kaydırmasını kilitler.',
       'api.optBeforeClose': 'Callback(modal, reason); false döndürürse kapanışı iptal eder.',
+      'api.optDraggable': 'Modalın başlığından sürüklenerek taşınmasını sağlar.',
+      'api.optMaximizable': 'Başlığa tam ekran büyütme/küçültme düğmesi ekler.',
+      'api.optAutoClose': 'Milisaniye cinsinden otomatik kapanma süresi (0 = kapalı); üzerine gelince duraklar.',
       'footer.license': 'MIT Lisansı'
     }
   };
@@ -174,6 +202,30 @@
   const urlParams = new URLSearchParams(window.location.search);
   const initialLang = urlParams.get('lang') === 'tr' ? 'tr' : 'en';
   applyLanguage(initialLang);
+
+  // Site Light/Dark Theme Switcher
+  const themeBtn = document.getElementById('btn-site-theme');
+  function applySiteTheme(mode) {
+    if (mode === 'dark') {
+      document.documentElement.setAttribute('data-site-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-site-theme');
+    }
+    try { localStorage.setItem('velo-site-theme', mode); } catch (_) {}
+  }
+  try {
+    const savedTheme = localStorage.getItem('velo-site-theme');
+    if (savedTheme === 'dark') applySiteTheme('dark');
+  } catch (_) {}
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      const isDark = document.documentElement.getAttribute('data-site-theme') === 'dark';
+      applySiteTheme(isDark ? 'light' : 'dark');
+    });
+  }
+
+  // Initialize declarative [data-velo-open] triggers
+  VeloModal.init();
 
   // Hero Demo
   document.getElementById('btn-hero-demo').addEventListener('click', function () {
@@ -329,6 +381,28 @@
             ? '<p>Mobil ve masaüstü için alt kısımdan kayarak açılan dinamik panel.</p>'
             : '<p>A dynamic bottom sheet sliding up from the bottom edge.</p>'
         });
+      } else if (type === 'draggable') {
+        VeloModal.open({
+          title: isTr ? 'Sürükle & Tam Ekran Yap' : 'Drag & Maximize Me',
+          draggable: true,
+          maximizable: true,
+          backdropBlur: true,
+          content: isTr
+            ? '<p>Başlık çubuğundan tutup bu pencereyi sürükleyebilirsiniz. Sağ üstteki büyütme simgesiyle tam ekrana geçebilirsiniz.</p>'
+            : '<p>Grab the header bar to drag this modal around, or click the expand icon in the top-right to toggle fullscreen.</p>'
+        });
+      } else if (type === 'timer') {
+        VeloModal.open({
+          title: isTr ? 'Otomatik Kapanan Modal' : 'Auto-Closing Modal',
+          autoClose: 4000,
+          showProgress: true,
+          content: isTr
+            ? '<p>Bu pencere <strong>4 saniye</strong> içinde otomatik olarak kapanacaktır. Fareyi üzerine getirirseniz sayaç duraklar!</p>'
+            : '<p>This window will close automatically in <strong>4 seconds</strong>. Hover over it to pause the countdown!</p>',
+          onClose: function (_, reason) {
+            setStatus((isTr ? 'Kapanış nedeni: ' : 'Closed via: ') + reason);
+          }
+        });
       }
     });
   });
@@ -349,7 +423,10 @@
       showCloseButton: pgForm.elements.showCloseButton.checked,
       backdropBlur: pgForm.elements.backdropBlur.checked,
       trapFocus: pgForm.elements.trapFocus.checked,
-      lockScroll: pgForm.elements.lockScroll.checked
+      lockScroll: pgForm.elements.lockScroll.checked,
+      draggable: pgForm.elements.draggable.checked,
+      maximizable: pgForm.elements.maximizable.checked,
+      autoClose: pgForm.elements.autoClose.checked ? 4000 : 0
     };
   }
 
@@ -369,7 +446,10 @@
       '  showCloseButton: ' + o.showCloseButton + ',',
       '  backdropBlur: ' + o.backdropBlur + ',',
       '  trapFocus: ' + o.trapFocus + ',',
-      '  lockScroll: ' + o.lockScroll,
+      '  lockScroll: ' + o.lockScroll + ',',
+      '  draggable: ' + o.draggable + ',',
+      '  maximizable: ' + o.maximizable + ',',
+      '  autoClose: ' + o.autoClose,
       '});',
       'modal.open();'
     ].join('\n');

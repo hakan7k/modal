@@ -103,6 +103,42 @@
   transition: transform var(--velo-duration) var(--velo-ease), opacity var(--velo-duration) ease;
 }
 
+.velo-modal--dragging .velo-modal__dialog {
+  transition: none !important;
+  user-select: none;
+}
+
+.velo-modal--draggable .velo-modal__header {
+  cursor: grab;
+}
+
+.velo-modal--dragging .velo-modal__header {
+  cursor: grabbing;
+}
+
+.velo-modal--maximized {
+  padding: 0 !important;
+}
+
+.velo-modal--maximized .velo-modal__dialog {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  border-radius: 0 !important;
+}
+
+.velo-modal__progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--velo-accent);
+  transform-origin: left center;
+  z-index: 2;
+}
+
 /* Sizes */
 .velo-modal--size-sm .velo-modal__dialog { max-width: 400px; }
 .velo-modal--size-md .velo-modal__dialog { max-width: 560px; }
@@ -241,8 +277,16 @@
   color: var(--velo-fg);
 }
 
-.velo-modal__close {
+.velo-modal__header-actions {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.velo-modal__icon-btn,
+.velo-modal__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -258,11 +302,13 @@
   flex-shrink: 0;
 }
 
+.velo-modal__icon-btn:hover,
 .velo-modal__close:hover {
   background-color: rgba(148, 163, 184, 0.16);
   color: var(--velo-fg);
 }
 
+.velo-modal__icon-btn:focus-visible,
 .velo-modal__close:focus-visible {
   outline: 2px solid var(--velo-accent);
   outline-offset: 2px;
