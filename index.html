@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeloModal — Customizable Zero-Dependency JS Modal Plugin</title>
+  <meta name="description" content="Lightweight, accessible, customizable JavaScript modal plugin with Esc key and click-outside closing, stacked modals, drawers, and themes." />
+  <link rel="stylesheet" href="dist/velo-modal.css" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand">
+        <span class="brand-badge">V</span>
+        <span>VeloModal</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#demos" data-i18n="nav.demos">Demos</a>
+        <a href="#playground" data-i18n="nav.playground">Playground</a>
+        <a href="#api" data-i18n="nav.api">API</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+      </nav>
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn is-active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="tr">TR</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="pill" data-i18n="hero.badge">Zero-Dependency • Accessible • MIT Licensed</div>
+        <h1 data-i18n="hero.title">Customizable Dynamic Modals for Modern Web</h1>
+        <p class="hero-sub" data-i18n="hero.subtitle">
+          A lightweight vanilla JavaScript plugin for dialogs, drawers, and bottom sheets. Closes cleanly on Esc or outside clicks, traps focus, locks scroll, and stacks effortlessly.
+        </p>
+        <div class="hero-cta">
+          <button type="button" id="btn-hero-demo" class="btn btn-primary" data-i18n="hero.ctaPrimary">Launch Live Modal</button>
+          <a href="#playground" class="btn btn-outline" data-i18n="hero.ctaSecondary">Open Playground</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><strong>0</strong> <span data-i18n="hero.statDeps">Dependencies</span></div>
+          <div class="stat"><strong>A11y</strong> <span data-i18n="hero.statA11y">ARIA &amp; Focus Trap</span></div>
+          <div class="stat"><strong>Esc / Click</strong> <span data-i18n="hero.statClose">Drag-Safe Closing</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demos" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="demos.title">Interactive Demo Gallery</h2>
+          <p data-i18n="demos.subtitle">Try different modal behaviors—press Esc or click outside the dialog to close.</p>
+        </div>
+
+        <div class="demo-grid">
+          <article class="card">
+            <h3 data-i18n="demos.basicTitle">Basic &amp; Esc / Backdrop</h3>
+            <p data-i18n="demos.basicDesc">Standard centered modal that closes on Escape key, close button, or clicking outside.</p>
+            <button type="button" class="btn btn-secondary" data-demo="basic" data-i18n="demos.tryBtn">Try Demo</button>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.stackedTitle">Stacked Modals</h3>
+            <p data-i18n="demos.stackedDesc">Open a second modal on top of the first. Pressing Esc closes only the topmost window.</p>
+            <button type="button" class="btn btn-secondary" data-demo="stacked" data-i18n="demos.tryBtn">Try Demo</button>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.confirmTitle">Confirm &amp; Prompt</h3>
+            <p data-i18n="demos.confirmDesc">Promise-based <code>VeloModal.confirm()</code> and <code>VeloModal.prompt()</code> helpers.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" data-demo="confirm" data-i18n="demos.confirmBtn">Confirm</button>
+              <button type="button" class="btn btn-secondary" data-demo="prompt" data-i18n="demos.promptBtn">Prompt</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.asyncTitle">Async Dynamic Content</h3>
+            <p data-i18n="demos.asyncDesc">Displays a loading spinner while fetching or generating content dynamically.</p>
+            <button type="button" class="btn btn-secondary" data-demo="async" data-i18n="demos.tryBtn">Try Demo</button>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.guardTitle">Close Guard (Unsaved Form)</h3>
+            <p data-i18n="demos.guardDesc">Uses <code>onBeforeClose</code> to prevent accidental closing when input is dirty.</p>
+            <button type="button" class="btn btn-secondary" data-demo="guard" data-i18n="demos.tryBtn">Try Demo</button>
+          </article>
+
+          <article class="card">
+            <h3 data-i18n="demos.drawerTitle">Drawer &amp; Bottom Sheet</h3>
+            <p data-i18n="demos.drawerDesc">Slide-in side panels or mobile-friendly bottom sheets using the same API.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" data-demo="drawer" data-i18n="demos.drawerBtn">Right Drawer</button>
+              <button type="button" class="btn btn-secondary" data-demo="sheet" data-i18n="demos.sheetBtn">Bottom Sheet</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="pg.title">Live Configurator Playground</h2>
+          <p data-i18n="pg.subtitle">Customize options in real time, preview the generated code, and launch the modal.</p>
+        </div>
+
+        <div class="playground-layout">
+          <form id="pg-form" class="pg-controls card">
+            <div class="field-grid">
+              <label class="field">
+                <span data-i18n="pg.size">Size</span>
+                <select name="size">
+                  <option value="sm">sm (400px)</option>
+                  <option value="md" selected>md (560px)</option>
+                  <option value="lg">lg (780px)</option>
+                  <option value="xl">xl (1040px)</option>
+                  <option value="full">full</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="pg.position">Position</span>
+                <select name="position">
+                  <option value="center" selected>center</option>
+                  <option value="top">top</option>
+                  <option value="bottom">bottom</option>
+                  <option value="right">right</option>
+                  <option value="left">left</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="pg.animation">Animation</span>
+                <select name="animation">
+                  <option value="zoom" selected>zoom</option>
+                  <option value="fade">fade</option>
+                  <option value="slide-up">slide-up</option>
+                  <option value="slide-down">slide-down</option>
+                  <option value="slide-right">slide-right</option>
+                  <option value="slide-left">slide-left</option>
+                  <option value="none">none</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="pg.theme">Theme</span>
+                <select name="theme">
+                  <option value="light" selected>light</option>
+                  <option value="dark">dark</option>
+                  <option value="glass">glass</option>
+                  <option value="auto">auto</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="toggle-grid">
+              <label class="toggle"><input type="checkbox" name="closeOnEscape" checked /> <span data-i18n="pg.esc">Close on Esc</span></label>
+              <label class="toggle"><input type="checkbox" name="closeOnBackdrop" checked /> <span data-i18n="pg.backdrop">Close on Outside Click</span></label>
+              <label class="toggle"><input type="checkbox" name="showCloseButton" checked /> <span data-i18n="pg.closeBtn">Show Close Button</span></label>
+              <label class="toggle"><input type="checkbox" name="backdropBlur" checked /> <span data-i18n="pg.blur">Backdrop Blur</span></label>
+              <label class="toggle"><input type="checkbox" name="trapFocus" checked /> <span data-i18n="pg.trapFocus">Trap Focus</span></label>
+              <label class="toggle"><input type="checkbox" name="lockScroll" checked /> <span data-i18n="pg.lockScroll">Lock Scroll</span></label>
+            </div>
+
+            <div class="pg-actions">
+              <button type="submit" class="btn btn-primary" data-i18n="pg.launch">Launch Custom Modal</button>
+            </div>
+          </form>
+
+          <div class="pg-code card">
+            <div class="code-header">
+              <span>JavaScript</span>
+              <button type="button" id="btn-copy-code" class="btn-copy" data-i18n="pg.copy">Copy</button>
+            </div>
+            <pre><code id="pg-code-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="install.title">Quick Installation</h2>
+          <p data-i18n="install.subtitle">Drop into any project as a classic script plugin or an ES module.</p>
+        </div>
+
+        <div class="code-card card">
+          <pre><code>&lt;link rel="stylesheet" href="dist/velo-modal.css" /&gt;
+&lt;script src="dist/velo-modal.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const modal = new VeloModal({
+    title: 'Welcome',
+    content: '&lt;p&gt;Press Esc or click outside to close.&lt;/p&gt;',
+    closeOnEscape: true,
+    closeOnBackdrop: true
+  });
+  modal.open();
+&lt;/script&gt;</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="api" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="api.title">Options &amp; API</h2>
+          <p data-i18n="api.subtitle">Every option is configurable per instance.</p>
+        </div>
+
+        <div class="table-wrap card">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="api.colOption">Option</th>
+                <th data-i18n="api.colDefault">Default</th>
+                <th data-i18n="api.colDesc">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>closeOnEscape</code></td>
+                <td><code>true</code></td>
+                <td data-i18n="api.optEsc">Closes the topmost open modal when Escape is pressed.</td>
+              </tr>
+              <tr>
+                <td><code>closeOnBackdrop</code></td>
+                <td><code>true</code></td>
+                <td data-i18n="api.optBackdrop">Closes when clicking outside the dialog (drag-safe).</td>
+              </tr>
+              <tr>
+                <td><code>size</code></td>
+                <td><code>'md'</code></td>
+                <td data-i18n="api.optSize">'sm', 'md', 'lg', 'xl', 'full', or any CSS width (e.g. '640px').</td>
+              </tr>
+              <tr>
+                <td><code>position</code></td>
+                <td><code>'center'</code></td>
+                <td data-i18n="api.optPos">'center', 'top', 'bottom', 'left', or 'right'.</td>
+              </tr>
+              <tr>
+                <td><code>animation</code></td>
+                <td><code>'zoom'</code></td>
+                <td data-i18n="api.optAnim">'zoom', 'fade', 'slide-up', 'slide-down', 'slide-left', 'slide-right', 'none'.</td>
+              </tr>
+              <tr>
+                <td><code>theme</code></td>
+                <td><code>'light'</code></td>
+                <td data-i18n="api.optTheme">'light', 'dark', 'glass', or 'auto' (follows system preference).</td>
+              </tr>
+              <tr>
+                <td><code>trapFocus</code></td>
+                <td><code>true</code></td>
+                <td data-i18n="api.optTrap">Keeps Tab navigation inside the modal and restores focus on close.</td>
+              </tr>
+              <tr>
+                <td><code>lockScroll</code></td>
+                <td><code>true</code></td>
+                <td data-i18n="api.optLock">Locks body scroll with scrollbar-width compensation.</td>
+              </tr>
+              <tr>
+                <td><code>onBeforeClose</code></td>
+                <td><code>null</code></td>
+                <td data-i18n="api.optBeforeClose">Callback(modal, reason); return false to cancel closing.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>VeloModal © 2026 • <span data-i18n="footer.license">MIT License</span></span>
+      <span id="toast-status" class="toast-status" aria-live="polite"></span>
+    </div>
+  </footer>
+
+  <script src="dist/velo-modal.js"></script>
+  <script src="assets/site.js"></script>
+</body>
+</html>

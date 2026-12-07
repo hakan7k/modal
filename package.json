@@ -1,0 +1,37 @@
+{
+  "name": "velo-modal",
+  "version": "1.0.0",
+  "description": "Lightweight, customizable, zero-dependency JavaScript modal plugin with Esc key and click-outside closing, stacked modals, focus trapping, and themes.",
+  "main": "dist/velo-modal.js",
+  "module": "dist/velo-modal.esm.js",
+  "style": "dist/velo-modal.css",
+  "exports": {
+    ".": {
+      "import": "./dist/velo-modal.esm.js",
+      "require": "./dist/velo-modal.js"
+    },
+    "./css": "./dist/velo-modal.css"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/velo-modal.test.mjs"
+  },
+  "keywords": [
+    "modal",
+    "dialog",
+    "popup",
+    "drawer",
+    "accessible",
+    "vanilla-js",
+    "zero-dependency",
+    "a11y"
+  ],
+  "author": "VeloModal Contributors",
+  "license": "MIT"
+}
